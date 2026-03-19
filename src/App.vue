@@ -1,21 +1,49 @@
 <script setup lang="ts">
-// 在 TypeScript 配置下，您可以在这里安全地定义接口、引用类型和编写强类型逻辑。
+import { ref, computed } from 'vue'
+
+const containerRef = ref<HTMLElement | null>(null)
+const scrollTop = ref(0)
+
+const onScroll = () => {
+  if (containerRef.value) {
+    scrollTop.value = containerRef.value.scrollTop
+  }
+}
+
+// 滑动到 100px 开始渐变，150px 满背景色
+const navBgOpacity = computed(() => {
+  if (scrollTop.value < 100) return 0
+  if (scrollTop.value > 150) return 1
+  return (scrollTop.value - 100) / 50
+})
+
+// 头像动画：scrollTop 120-180 之间浮现
+const avatarProgress = computed(() => {
+  if (scrollTop.value < 120) return 0
+  if (scrollTop.value > 180) return 1
+  return (scrollTop.value - 120) / 60
+})
+
+const avatarOpacity = computed(() => avatarProgress.value)
+// 头像从下往上浮动 20px
+const avatarTranslateY = computed(() => (1 - avatarProgress.value) * 20)
 </script>
 
 <template>
-  <div class="mobile-container">
-    <!-- 主页背景与人物信息区域 -->
-    <div class="profile-header">
-      <!-- 顶部掩码，防止背景太亮导致文字看不清 -->
-      <div class="header-overlay"></div>
-      
-      <!-- 顶部导航栏：返回与更多 -->
-      <div class="nav-bar">
+  <div class="mobile-container" ref="containerRef" @scroll="onScroll">
+    <!-- 吸顶导航区 -->
+    <div class="sticky-nav">
+      <div class="nav-bar-inner" :style="{ backgroundColor: `rgba(18,18,18,${navBgOpacity})` }">
         <div class="icon-back">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M15 18L9 12L15 6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </div>
+        
+        <div class="nav-avatar-wrapper" :style="{ opacity: avatarOpacity, transform: `translateY(${avatarTranslateY}px)` }">
+          <img src="./assets/avatar.png" alt="Avatar" class="nav-avatar">
+        </div>
+
         <div class="icon-more">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <circle cx="5" cy="12" r="1.5" fill="white"/>
@@ -24,6 +52,15 @@
           </svg>
         </div>
       </div>
+    </div>
+
+    <!-- 主页背景与人物信息区域 -->
+    <div class="profile-header">
+      <!-- 顶部掩码，防止背景太亮导致文字看不清 -->
+      <div class="header-overlay"></div>
+      
+      <!-- 原先的导航栏变为纯占位 -->
+      <div class="nav-bar-placeholder" style="height: 32px; margin-bottom: 30px;"></div>
 
       <!-- 用户基础信息区 -->
       <div class="user-info-section">
@@ -140,8 +177,13 @@
   height: 844px; /* iPhone 13 Pro height */
   background-color: #000;
   position: relative;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
   box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+.mobile-container::-webkit-scrollbar {
+  display: none;
 }
 
 .profile-header {
@@ -176,11 +218,35 @@
   z-index: 2; /* 所有内容元素需悬浮于蒙版之上 */
 }
 
-.nav-bar {
+.sticky-nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: 0;
+  overflow: visible;
+}
+
+.nav-bar-inner {
+  height: 72px; /* 40px top padding + 32px min-height icons */
+  padding: 40px 16px 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 30px;
+  transition: background-color 0.1s;
+}
+
+.nav-avatar-wrapper {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.4);
+}
+
+.nav-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .icon-back, .icon-more {
@@ -371,20 +437,21 @@
 
 /* 底部白色盖板区域 */
 .bottom-sheet {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  top: 500px;
+  position: relative;
+  margin-top: -20px;
   background-color: #f9f9f9;
   border-top-left-radius: 16px;
   border-top-right-radius: 16px;
   z-index: 10;
   display: flex;
   flex-direction: column;
+  min-height: 800px;
 }
 
 .tab-bar {
+  position: sticky;
+  top: 72px;
+  z-index: 20;
   display: flex;
   align-items: center;
   padding: 16px 20px;
@@ -392,7 +459,6 @@
   background-color: #fff;
   border-top-left-radius: 16px;
   border-top-right-radius: 16px;
-  position: relative;
 }
 
 .tab {
@@ -430,5 +496,15 @@
 .content-placeholder {
   flex: 1;
   background-color: #f9f9f9;
+}
+
+@media (max-width: 480px) {
+  .mobile-container {
+    max-width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+  }
 }
 </style>
